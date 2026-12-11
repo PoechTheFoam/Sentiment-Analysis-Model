@@ -1,3 +1,4 @@
+import os
 import torch
 import numpy as np
 import evaluate
@@ -7,7 +8,7 @@ from transformers import DataCollatorWithPadding
 from transformers import AutoModelForSequenceClassification
 from huggingface_hub import notebook_login
 from transformers import TrainingArguments, Trainer
-notebook_login()
+push_to_hub=True
 
 def main():
     print("Hello from python-relearn!")
@@ -31,7 +32,7 @@ def main():
         accuracy = load_accuracy.compute(predictions=predictions, references=labels)["accuracy"]
         f1 = load_f1.compute(predictions=predictions, references=labels)["f1"]
         return {"accuracy": accuracy, "f1": f1}
-    repo_name = "finetuning-sentiment-model-3000-samples"
+    repo_name = "/content/drive/MyDrive/AI_ML Projects/finetuning-sentiment-model-3000-samples"
  
     training_args = TrainingArguments(
     output_dir=repo_name,
@@ -55,7 +56,16 @@ def main():
     compute_metrics=compute_metrics,
     )
 
-    trainer.train()
+    has_checkpoint = os.path.isdir(repo_name) and any(
+        name.startswith("checkpoint-") for name in os.listdir(repo_name)
+    )
+    
+    trainer.train(resume_from_checkpoint=has_checkpoint)
+
+    final_model_dir = "/content/drive/MyDrive/AI_ML Projects/final-sentiment-model"
+    trainer.save_model(final_model_dir)
+    tokenizer.save_pretrained(final_model_dir)
+    print(f"Training complete! Final model saved to {final_model_dir}")
 
 
 if __name__ == "__main__":
